@@ -257,7 +257,7 @@ Mọi thành viên dùng bộ dữ liệu kiểm thử gồm 3 chuỗi UTF-8 `["
 
 ## 4. Cấu Trúc Thư Mục Dự Án
 
-Dự án được tổ chức theo mô hình **Monorepo** tách bạch rõ ràng từng phân hệ để 4 thành viên làm việc độc lập không gây xung đột mã nguồn:
+Dự án được tổ chức theo mô hình **Monorepo** tách bạch rõ ràng từng phân hệ để các thành viên phối hợp độc lập không gây xung đột mã nguồn:
 
 ```text
 Code/
@@ -270,6 +270,12 @@ Code/
 │   └── differ.py              # Đối chiếu 2 cây để khoanh vùng chính xác chunk/file bị sửa
 ├── cli/                       # [Thành viên 1] Công cụ dòng lệnh (Terminal CLI)
 │   └── main.py                # Các lệnh: build, prove, verify, diff
+├── backend/                   # [Thành viên 1] REST API Server (Python FastAPI)
+│   ├── main.py                # Khởi tạo FastAPI, cấu hình CORS & định tuyến
+│   ├── schemas.py             # Định nghĩa cấu trúc dữ liệu Pydantic
+│   ├── routers/               # Các nhóm API: tạo cây, tạo proof, đối chiếu file
+│   └── requirements.txt
+├── tests/                     # [Thành viên 1] Kiểm thử tự động đầu-cuối (Pytest / Unittest)
 ├── contracts/                 # [Thành viên 2] Blockchain & Smart Contract (Hardhat + Solidity)
 │   ├── contracts/
 │   │   └── DataIntegrityRegistry.sol
@@ -278,65 +284,60 @@ Code/
 │   ├── test/
 │   │   └── registry.test.js   # Kiểm thử Smart Contract với Golden Test Vector
 │   └── hardhat.config.js
-├── backend/                   # [Thành viên 3] REST API Server (Python FastAPI)
-│   ├── main.py                # Khởi tạo FastAPI, cấu hình CORS & định tuyến
-│   ├── schemas.py             # Định nghĩa cấu trúc dữ liệu Pydantic
-│   ├── routers/               # Các nhóm API: tạo cây, tạo proof, đối chiếu file
-│   └── requirements.txt
-├── frontend/                  # [Thành viên 4] Giao diện Web trực quan (React + Vite + Tailwind)
+├── frontend/                  # [Thành viên 2] Giao diện Web trực quan (React + Vite + Tailwind)
 │   ├── src/
 │   │   ├── components/        # Sơ đồ cây Merkle tương tác, thẻ kết nối ví MetaMask
 │   │   ├── pages/             # 3 màn hình: Anchor Root, Verify Integrity, Tamper Lab
 │   │   ├── contracts/         # Chứa ABI.json và contract-address.json từ thư mục contracts
 │   │   └── services/          # Gọi API Backend & tương tác Smart Contract qua ethers.js
 │   └── package.json
-├── tests/                     # [Thành viên 3 & 1] Kiểm thử tự động đầu-cuối (Pytest)
-├── samples/                   # [Thành viên 4 & 3] Bộ dữ liệu mẫu phục vụ kiểm thử & thuyết trình
-└── docs/                      # [Cả nhóm] Hình ảnh kiến trúc, tài liệu báo cáo & slide
+├── samples/                   # [Thành viên 3 & 4] Bộ dữ liệu mẫu phục vụ kiểm thử & thuyết trình
+└── docs/                      # [Thành viên 3 & 4] Báo cáo tổng kết, hình ảnh thực nghiệm & slide
 ```
 
 ---
 
 ## 5. Phân Công Nhiệm Vụ Cho 4 Thành Viên
 
-### Thành viên 1 — Core Cryptography, Merkle Engine & CLI (`/core`, `/cli`)
+Nhóm chia thành **2 mảng chuyên trách**: **2 thành viên phát triển mã nguồn** (tách riêng hệ sinh thái Python và hệ sinh thái Solidity/React để code song song không xung đột) và **2 thành viên phụ trách nghiên cứu học liệu, báo cáo, kịch bản thực nghiệm & thuyết trình bảo vệ đồ án**.
+
+### A. Nhóm Phát Triển Phần Mềm (2 Thành Viên Thực Hiện Code)
+
+#### Thành viên 1 — Python Core Engine, CLI, Backend REST API & Kiểm Thử (`/core`, `/cli`, `/backend`, `/tests`)
 - **Trách nhiệm chính:**
   - Cài đặt toàn bộ thuật toán cốt lõi của cây Merkle bằng Python chuẩn (`hashlib`), đảm bảo vượt qua **Golden Test Vector** ở Mục 3.3.
-  - Xây dựng bộ chia khối tệp nhị phân (`chunker.py`) đọc theo luồng (stream) để xử lý mượt cả tệp dung lượng lớn mà không tốn bộ nhớ RAM.
-  - Xây dựng thuật toán đối chiếu hai cây (`differ.py`) trả về danh sách chi tiết các `chunk_index` và `byte_range` bị sai khác, thêm hoặc bớt.
+  - Xây dựng bộ chia khối tệp nhị phân (`chunker.py`) đọc theo luồng (stream) và thuật toán đối chiếu hai cây (`differ.py`) trả về chi tiết các `chunk_index`, `byte_range` bị sai khác, thêm hoặc bớt.
   - Phát triển giao diện dòng lệnh `/cli` hỗ trợ 4 thao tác: `build` (dựng cây), `prove` (xuất bằng chứng), `verify` (kiểm tra bằng chứng), `diff` (tìm vị trí tệp bị sửa).
+  - Xây dựng dịch vụ RESTful API bằng **FastAPI** (`/backend`) đóng gói thư viện `/core` phục vụ giao diện Web (`POST /api/merkle/file`, `POST /api/merkle/multi-files`, `POST /api/merkle/verify-file`, `POST /api/merkle/verify-proof`) và viết bộ kiểm thử tự động trong `/tests`.
 
-### Thành viên 2 — Smart Contract & Tích Hợp Chuỗi Khối (`/contracts`)
+#### Thành viên 2 — Smart Contract, Chuỗi Khối & Giao Diện Web Trực Quan (`/contracts`, `/frontend`)
 - **Trách nhiệm chính:**
-  - Thiết kế hợp đồng thông minh `DataIntegrityRegistry.sol` (Solidity `^0.8.24`) trên khung phát triển Hardhat:
-    - Lưu trữ bản ghi bảo chứng gồm: `datasetId`, `merkleRoot`, `datasetName`, `totalLeaves`, `chunkSize`, `uploader`, `version`, và thông tin khối.
-    - Hỗ trợ cập nhật phiên bản mới bởi chủ sở hữu dữ liệu nhưng vẫn giữ nguyên mảng lịch sử phiên bản cũ để truy vết kiểm toán (Audit Trail).
-    - Cài đặt hàm `verifyInclusionProof` dùng `sha256` dựng sẵn của EVM để xác thực bằng chứng trực tiếp trên chuỗi khối với chi phí 0 Gas.
-    - Phát các sự kiện (`event RootAnchored`, `event RootUpdated`) phục vụ truy vấn lịch sử giao dịch.
-  - Viết bộ kiểm thử tự động trên Hardhat và script triển khai xuất tự động tệp `ABI` + địa chỉ hợp đồng sang cho Frontend.
-
-### Thành viên 3 — Backend REST API & Kiểm Thử Tích Hợp (`/backend`, `/tests`)
-- **Trách nhiệm chính:**
-  - Xây dựng dịch vụ RESTful API bằng **FastAPI** đóng gói thư viện `/core` của Thành viên 1 thành các cổng giao tiếp chuẩn cho giao diện Web:
-    - `POST /api/merkle/file`: Nhận 1 tệp tải lên + `chunk_size`, trả về `Merkle Root` và cấu trúc phân tầng của cây để vẽ sơ đồ.
-    - `POST /api/merkle/multi-files`: Nhận danh sách nhiều tệp tải lên, tạo cây tổng hợp và cho phép trích xuất `Merkle Proof` từng tệp.
-    - `POST /api/merkle/verify-file`: Đối chiếu tệp cần kiểm tra với bản đặc tả cây gốc, trả về danh sách các khối nguyên vẹn và các khối bị can thiệp.
-    - `POST /api/merkle/verify-proof`: Kiểm tra 1 tệp lẻ đi kèm tệp `merkle_proof.json`.
-  - Viết bộ kiểm thử tích hợp (`/tests`) bằng `pytest` đảm bảo luồng dữ liệu từ Core $\rightarrow$ API $\rightarrow$ Smart Contract hoạt động đồng nhất.
-
-### Thành viên 4 — Giao Diện Web Trực Quan Hóa, Web3 & Học Liệu Demo (`/frontend`, `/samples`, `/docs`)
-- **Trách nhiệm chính:**
-  - Xây dựng ứng dụng Web bằng **React (Vite) + Tailwind CSS + `ethers.js`** gồm 3 không gian chức năng:
-    1. **Khởi tạo & Bảo chứng (Build & Anchor):** Kéo-thả tệp, hiển thị sơ đồ cây Merkle trực quan, kết nối ví MetaMask để ghi `Merkle Root` lên Smart Contract và hiển thị mã giao dịch (`TxHash`).
-    2. **Kiểm tra & Giám định (Verify & Localize):** Kiểm tra tệp nghi ngờ (tô màu xanh các chunk an toàn, tô đỏ chính xác các chunk bị chỉnh sửa) hoặc xác thực tệp lẻ bằng `merkle_proof.json` trực tiếp với Smart Contract.
+  - Thiết kế hợp đồng thông minh `DataIntegrityRegistry.sol` (Solidity `^0.8.24`) trên Hardhat:
+    - Lưu trữ bản ghi bảo chứng (`datasetId`, `merkleRoot`, `datasetName`, `totalLeaves`, `chunkSize`, `uploader`, `version`, thông tin khối) kèm lịch sử phiên bản phục vụ kiểm toán (Audit Trail).
+    - Cài đặt hàm `verifyInclusionProof` dùng `sha256` dựng sẵn của EVM để xác thực bằng chứng trực tiếp trên chuỗi khối với chi phí 0 Gas, kèm bộ test Hardhat và script xuất tự động `ABI` sang Frontend.
+  - Xây dựng ứng dụng Web bằng **React (Vite) + Tailwind CSS + `ethers.js`** (`/frontend`) gồm 3 không gian chức năng:
+    1. **Khởi tạo & Bảo chứng (Build & Anchor):** Kéo-thả tệp, vẽ sơ đồ cây Merkle trực quan, kết nối ví MetaMask để ghi `Merkle Root` lên Smart Contract và hiển thị mã giao dịch (`TxHash`).
+    2. **Kiểm tra & Giám định (Verify & Localize):** Kiểm tra tệp nghi ngờ (tô xanh các chunk toàn vẹn, tô đỏ chính xác các chunk bị chỉnh sửa) hoặc xác thực tệp lẻ bằng `merkle_proof.json` trực tiếp với Smart Contract.
     3. **Phòng thí nghiệm Trực quan (Tamper Simulator):** Cho phép sửa trực tiếp nội dung các khối dữ liệu mẫu trên màn hình để minh họa trực quan hiệu ứng tuyết lở làm thay đổi nhánh băm dẫn lên `Merkle Root`.
-  - Phối hợp cùng các thành viên tổng hợp bộ tệp mẫu thực nghiệm trong `/samples` và hoàn thiện báo cáo, slide thuyết trình.
 
-### Thứ tự phối hợp ghép nối giữa các phân hệ (Integration Flow)
-1. **Bước đồng bộ chuẩn:** Cả 4 thành viên kiểm tra code độc lập của mình với **Golden Test Vector (Mục 3.3)**.
-2. **Ghép nối tầng xử lý dữ liệu:** Thành viên 3 kết nối `/backend` vào gói `/core` của Thành viên 1 và mở trang tài liệu tự động FastAPI (`/docs`) để Thành viên 4 gọi thử API.
-3. **Ghép nối tầng chuỗi khối:** Thành viên 2 bàn giao `ABI` cùng script chạy mạng chuỗi khối cục bộ Hardhat (`localhost:8545`) để Thành viên 4 kết nối ví MetaMask thông qua `ethers.js`.
-4. **Kiểm thử tổng thể:** Chạy trọn vẹn các kịch bản kiểm tra tệp nguyên vẹn, tệp bị sửa 1 byte, xác thực bằng chứng đơn lẻ và mô phỏng tấn công trước khi đóng gói sản phẩm.
+### B. Nhóm Báo Cáo, Thực Nghiệm & Thuyết Trình (2 Thành Viên Thuyết Trình)
+
+#### Thành viên 3 — Nghiên Cứu Lý Thuyết, Biên Soạn Báo Cáo & Thuyết Trình Phần 1 (`/docs`, `/samples`)
+- **Trách nhiệm chính:**
+  - Nghiên cứu sâu và biên soạn nội dung quyển Báo cáo tổng kết đồ án: Đặt vấn đề, Cơ sở lý thuyết mật mã học (`SHA-256`, cấu trúc Merkle Tree, kỹ thuật *Domain Separation*, chứng minh độ phức tạp $O(\log_2 N)$ của *Merkle Proof*), và Phân tích thiết kế hệ thống.
+  - Xây dựng bộ dữ liệu kiểm thử đa dạng trong `/samples` (văn bản, bảng điểm CSV, tài liệu PDF, tệp bị can thiệp 1 byte) để kiểm tra chéo sản phẩm của Thành viên 1 & 2 và lập bảng thống kê số liệu thực nghiệm.
+  - **Đảm nhận thuyết trình Phần 1** khi bảo vệ đồ án (Giới thiệu bài toán toàn vẹn dữ liệu, Nguyên lý hoạt động của Merkle Tree, Kiến trúc tổng thể giải pháp) và phụ trách trả lời các câu hỏi vấn đáp về mặt lý thuyết/thuật toán.
+
+#### Thành viên 4 — Thiết Kế Slide, Kịch Bản Live Demo & Thuyết Trình Phần 2 (`/docs`, `/samples`)
+- **Trách nhiệm chính:**
+  - Thiết kế bộ Slide trình chiếu trực quan (sơ đồ hóa luồng băm cây Merkle, luồng tương tác Off-chain / On-chain, tối ưu trình bày hình ảnh thay cho văn bản dài) và hoàn thiện chương Kết quả thực nghiệm & Kết luận trong Báo cáo.
+  - Xây dựng kịch bản trình diễn thực tế (Live Demo Script) và chuẩn bị sẵn video demo dự phòng cho đầy đủ các tình huống: tạo cây & neo `Merkle Root` qua MetaMask, phát hiện vị trí chunk bị sửa đổi, xác thực bằng chứng đơn lẻ và mô phỏng tấn công *Tamper Simulator*.
+  - **Đảm nhận thuyết trình Phần 2 & Trình diễn trực tiếp sản phẩm (Live Demo)** khi bảo vệ đồ án (Cơ chế bảo chứng bất biến trên Smart Contract, Demo hệ thống thực tế, Đánh giá hiệu quả) và phối hợp trả lời câu hỏi vấn đáp ứng dụng.
+
+### Thứ tự phối hợp giữa các thành viên (Integration Flow)
+1. **Đồng bộ đặc tả kỹ thuật:** Thành viên 1 và Thành viên 2 đối chiếu mã băm của Python và Solidity khớp 100% với **Golden Test Vector (Mục 3.3)**.
+2. **Ghép nối phần mềm:** Thành viên 1 mở cổng tài liệu API FastAPI (`localhost:8000/docs`) để Thành viên 2 kết nối giao diện React đồng thời với mạng chuỗi khối cục bộ Hardhat (`localhost:8545`).
+3. **Bàn giao kiểm thử & chuẩn bị bảo vệ:** Sau khi Thành viên 1 & 2 hoàn thiện phần mềm, Thành viên 3 & 4 tiếp nhận hệ thống để chạy bộ dữ liệu thực nghiệm `/samples`, chụp minh họa đưa vào Báo cáo/Slide và tổ chức chạy thử kịch bản thuyết trình cùng cả nhóm.
 
 ---
 
@@ -389,11 +390,10 @@ python -m cli.main diff samples/bang_diem_goc.csv samples/bang_diem_bi_sua.csv -
 ```
 
 ### 6.3. Quy tắc làm việc nhóm trên Git (Tránh xung đột mã nguồn)
-1. **Không đẩy code trực tiếp lên nhánh `main`:** Mỗi thành viên tạo và làm việc trên nhánh tính năng tương ứng với phân hệ của mình:
-   - Thành viên 1: `feat/core-cli`
-   - Thành viên 2: `feat/smart-contracts`
-   - Thành viên 3: `feat/backend-api`
-   - Thành viên 4: `feat/frontend-ui`
+1. **Không đẩy code trực tiếp lên nhánh `main`:** Các thành viên tạo và làm việc trên nhánh tương ứng với nhiệm vụ của mình:
+   - Thành viên 1 (Python Core, CLI & Backend API): `feat/core-backend`
+   - Thành viên 2 (Smart Contract & Frontend UI): `feat/contracts-frontend`
+   - Thành viên 3 & 4 (Dữ liệu thực nghiệm, Báo cáo & Slide): `docs/presentation-samples`
 2. **Chỉ chỉnh sửa trong thư mục được phân công:** Nếu cần thay đổi cấu trúc dữ liệu chung (JSON schema hoặc hàm Smart Contract), cần thông báo thống nhất cho cả nhóm và cập nhật lại Mục 3 của tệp `README.md` này trước khi gộp nhánh (Pull Request).
 3. **Quy ước đặt tên Commit rõ ràng:**
    - `feat(core): cai dat ham bam merkle tree va xuat merkle proof`
