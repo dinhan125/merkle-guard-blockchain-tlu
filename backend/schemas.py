@@ -99,3 +99,56 @@ class ProofFromLeavesRequest(BaseModel):
     leafHashes: List[str] = Field(..., min_length=1, description="Danh sách mã băm SHA-256 của toàn bộ tầng lá")
     leafIndex: int = Field(..., ge=0, description="Chỉ số nút lá cần trích xuất bằng chứng")
     labels: Optional[List[str]] = Field(default=None, description="Danh sách nhãn tương ứng tầng lá")
+
+
+# --- Module 3: Giám Định Toàn Vẹn Tệp & Xuất/Kiểm Tra Bằng Chứng Merkle Proof ---
+
+
+class ChunkAuditItemSchema(BaseModel):
+    index: int
+    label: str
+    status: str  # "valid" | "modified" | "missing" | "added"
+    offsetStart: Optional[int] = None
+    offsetEnd: Optional[int] = None
+    size: Optional[int] = None
+    expectedHash: str
+    actualHash: str
+
+
+class FileAuditResponseSchema(BaseModel):
+    algorithm: str = "SHA-256"
+    originalFileName: str
+    suspectFileName: str
+    chunkSize: int
+    isIntact: bool
+    expectedRoot: str
+    actualRoot: str
+    expectedLeafCount: int
+    actualLeafCount: int
+    intactCount: int
+    tamperedCount: int
+    nodesCompared: int
+    chunks: List[ChunkAuditItemSchema]
+
+
+class ProofVerificationStepSchema(BaseModel):
+    step: int
+    currentHash: str
+    siblingHash: str
+    isLeft: bool
+    nextHash: str
+
+
+class VerifyProofResponseSchema(BaseModel):
+    algorithm: str = "SHA-256"
+    isValid: bool
+    leafMatchesProof: bool
+    rootMatchesExpected: bool
+    leafIndex: int
+    leafLabel: str
+    computedLeafHash: str
+    proofLeafHash: str
+    computedRoot: str
+    expectedRoot: str
+    proofRoot: str
+    steps: List[ProofVerificationStepSchema]

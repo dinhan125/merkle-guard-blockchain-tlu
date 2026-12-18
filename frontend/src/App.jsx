@@ -11,6 +11,7 @@ import {
 import WalletConnectButton from "./components/WalletConnectButton";
 import BlockchainRegistryPage from "./pages/BlockchainRegistryPage";
 import BuildTreePage from "./pages/BuildTreePage";
+import IntegrityAuditPage from "./pages/IntegrityAuditPage";
 import ModulePlaceholderPage from "./pages/ModulePlaceholderPage";
 import { connectWallet, formatContractError } from "./services/blockchainService";
 import { checkBackendHealth } from "./services/merkleApi";
@@ -215,15 +216,7 @@ export default function App() {
         {activeTab === "module2" && <BlockchainRegistryPage wallet={wallet} />}
 
         {activeTab === "module3" && (
-          <ModulePlaceholderPage
-            moduleNumber={3}
-            title="Giám Định Toàn Vẹn Tệp & Xác Minh Bằng Chứng Độc Lập"
-            owner="Dương Nguyên Anh"
-            branchName="feat/integrity-audit-proof"
-            description="Đối chiếu tệp nghi ngờ để khoanh vùng chính xác chunk xanh/đỏ và xác thực tệp lẻ đi kèm tệp merkle_proof.json."
-            treeData={treeData}
-            proofTrace={proofTrace}
-          />
+          <IntegrityAuditPage treeData={treeData} />
         )}
 
         {activeTab === "module4" && (

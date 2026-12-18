@@ -6,6 +6,7 @@ Cách chạy: uvicorn backend.main:app --reload --port 8000
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .routers.audit import router as audit_router
 from .routers.merkle import router as merkle_router
 
 app = FastAPI(
@@ -30,7 +31,8 @@ app.add_middleware(
 # Module 1: Khởi tạo Cây Merkle & Trích xuất Merkle Proof
 app.include_router(merkle_router)
 
-# Module 3 (Dương Nguyên Anh) sẽ đăng ký router giám định riêng tại đây (ví dụ: audit_router)
+# Module 3: Giám định Toàn vẹn Tệp & Xuất/Kiểm tra Bằng chứng Merkle Proof
+app.include_router(audit_router)
 
 
 @app.get("/api/health", tags=["Health"])
