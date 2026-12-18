@@ -1,6 +1,5 @@
 """
 Điểm khởi chạy máy chủ FastAPI cho công cụ MerkleGuard.
-Phụ trách: Thành viên 3
 Cách chạy: uvicorn backend.main:app --reload --port 8000
 """
 
@@ -12,18 +11,26 @@ from .routers.merkle import router as merkle_router
 app = FastAPI(
     title="MerkleGuard API",
     description="API kiểm tra tính toàn vẹn dữ liệu bằng Merkle Tree & Blockchain (CSE - TLU)",
-    version="0.1.0",
+    version="0.2.0",
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# Module 1: Khởi tạo Cây Merkle & Trích xuất Merkle Proof
 app.include_router(merkle_router)
+
+# Module 3 (Dương Nguyên Anh) sẽ đăng ký router giám định riêng tại đây (ví dụ: audit_router)
 
 
 @app.get("/api/health", tags=["Health"])
