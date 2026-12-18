@@ -301,22 +301,22 @@ Code/
 
 Công việc được chia đều thành **4 Module chức năng đầu-cuối (End-to-End Feature Modules)**, mỗi thành viên làm chủ trọn vẹn một luồng tính năng nghiệp vụ cụ thể của sản phẩm:
 
-### Thành viên 1 — Module 1: Khởi Tạo Cây Merkle, Xử Lý File Đa Khối & Trực Quan Hóa Sơ Đồ Cây (Nhánh `feat/merkle-core-visualizer`)
+### Đỗ Đình An — Module 1: Khởi Tạo Cây Merkle, Xử Lý File Đa Khối & Trực Quan Hóa Sơ Đồ Cây (Nhánh `feat/merkle-core-visualizer`)
 - **Phạm vi phụ trách:**
   - **Lõi thuật toán & Công cụ CLI (`/core`, `/cli`):** Cài đặt hàm băm `SHA-256` kèm *Domain Separation* (`0x00`/`0x01`), quy tắc *Promote Odd Node* khớp **Golden Test Vector** (Mục 3.3); xây dựng bộ cắt tệp nhị phân theo luồng (`chunker.py`), dựng cây (`merkle_tree.py`), thuật toán đối chiếu (`differ.py`) và công cụ dòng lệnh `/cli`.
   - **API & Giao diện Khởi tạo / Vẽ sơ đồ cây (`/backend`, `/frontend`):** Xây dựng API tải tệp đơn/đa tệp để sinh cấu trúc cây JSON, màn hình khởi tạo tập dữ liệu và component đồ họa tương tác vẽ sơ đồ cây Merkle theo từng tầng (`Tree Visualizer` hỗ trợ tô sáng đường đi `Sibling Path` khi chọn một nút lá).
 
-### Thành viên 2 — Module 2: Bảo Chứng Chuỗi Khối, Smart Contract & Tích Hợp Ví Web3 (Nhánh `feat/blockchain-registry`)
+### Phạm Quang Anh — Module 2: Bảo Chứng Chuỗi Khối, Smart Contract & Tích Hợp Ví Web3 (Nhánh `feat/blockchain-registry`)
 - **Phạm vi phụ trách:**
   - **Smart Contract & Mạng Blockchain (`/contracts`):** Thiết kế hợp đồng thông minh `DataIntegrityRegistry.sol` (Solidity `^0.8.24`) lưu bất biến `Merkle Root` gắn với danh tính người tạo, quản lý mảng lịch sử cập nhật phiên bản (Audit Trail), cài đặt hàm `verifyInclusionProof` xác thực trực tiếp On-chain 0 Gas; viết Hardhat unit tests và script tự động xuất `ABI`.
   - **Chức năng Ví MetaMask & Bảo chứng On-chain (`/frontend`):** Tích hợp `ethers.js` kết nối ví MetaMask, xây dựng chức năng ký giao dịch neo `Merkle Root` lên Smart Contract, tra cứu thông tin bản ghi từ chuỗi khối (`TxHash`, `Block`, lịch sử phiên bản) và gọi xác thực bằng chứng trực tiếp với Smart Contract.
 
-### Thành viên 3 — Module 3: Giám Định Toàn Vẹn Tệp & Xuất/Kiểm Tra Bằng Chứng Merkle Proof (Nhánh `feat/integrity-audit-proof`)
+### Dương Nguyên Anh — Module 3: Giám Định Toàn Vẹn Tệp & Xuất/Kiểm Tra Bằng Chứng Merkle Proof (Nhánh `feat/integrity-audit-proof`)
 - **Phạm vi phụ trách:**
   - **API & Giao diện Giám định đối chiếu tệp (`/backend`, `/frontend`):** Sử dụng module lõi để xây dựng luồng kiểm tra tệp nghi ngờ so với bản gốc, hiển thị bảng báo cáo trực quan từng khối dữ liệu (đánh dấu xanh các chunk nguyên vẹn, cảnh báo đỏ chính xác chỉ số `Chunk #i` và phạm vi byte bị sửa đổi).
   - **Chức năng Bằng chứng độc lập & Học liệu báo cáo (`/samples`, `/docs`):** Xây dựng tính năng xuất tệp `merkle_proof.json` cho một phần tử lẻ và màn hình tải lên tệp + `merkle_proof.json` để xác minh độc lập; chuẩn bị bộ dữ liệu kiểm thử `/samples` và biên soạn nội dung Báo cáo đồ án.
 
-### Thành viên 4 — Module 4: Phòng Thí Nghiệm Mô Phỏng Tấn Công (Tamper Simulator) & Đánh Giá Hiệu Năng (Nhánh `feat/tamper-simulator-lab`)
+### Phạm Kim Anh — Module 4: Phòng Thí Nghiệm Mô Phỏng Tấn Công (Tamper Simulator) & Đánh Giá Hiệu Năng (Nhánh `feat/tamper-simulator-lab`)
 - **Phạm vi phụ trách:**
   - **Giao diện Phòng thí nghiệm Trực quan (`/frontend`):** Xây dựng màn hình tương tác **Tamper Simulator** gồm các thẻ khối dữ liệu mẫu cho phép chỉnh sửa trực tiếp nội dung văn bản trên trình duyệt, tự động tính lại mã băm để minh họa trực quan hiệu ứng tuyết lở dây chuyền đổi màu từ nút lá bị sửa lên tới `Merkle Root`.
   - **Thống kê độ phức tạp & Trình chiếu (`/tests`, `/docs`):** Xây dựng bảng/biểu đồ minh họa hiệu quả kích thước bằng chứng $O(\log_2 N)$ theo quy mô số khối dữ liệu ngay trên ứng dụng, kiểm thử kịch bản người dùng và thiết kế bộ Slide thuyết trình bảo vệ đồ án.

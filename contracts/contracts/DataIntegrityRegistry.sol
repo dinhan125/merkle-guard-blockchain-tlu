@@ -24,6 +24,14 @@ contract DataIntegrityRegistry {
     }
 
     mapping(bytes32 => DatasetRecord) public records;
+    mapping(bytes32 => DatasetRecord[]) private versionHistory;
+
+    error InvalidDatasetId();
+    error InvalidMerkleRoot();
+    error EmptyDatasetName();
+    error InvalidTotalLeaves();
+    error UnauthorizedUploader(address caller, address owner);
+    error DatasetNotFound(bytes32 datasetId);
 
     event RootAnchored(
         bytes32 indexed datasetId,
@@ -66,8 +74,79 @@ contract DataIntegrityRegistry {
         return computedHash == expectedRoot;
     }
 
-    // TODO (Thành viên 2):
-    // 1. Cài đặt hàm anchorRoot(...) để đăng ký Merkle Root mới cho datasetId.
-    // 2. Cài đặt cơ chế lưu lịch sử phiên bản (Version History) khi chủ sở hữu cập nhật dữ liệu.
-    // 3. Cài đặt hàm verifyAgainstDataset(bytes32 datasetId, bytes32 leafHash, ProofStep[] calldata proof).
+    /**
+     * @notice Đăng ký Merkle Root mới hoặc cập nhật phiên bản mới cho datasetId (chỉ chủ sở hữu ban đầu).
+     */
+    function anchorRoot(
+        bytes32 datasetId,
+        bytes32 merkleRoot,
+        string calldata datasetName,
+        uint256 totalLeaves,
+        uint256 chunkSize
+    ) external returns (uint256 version) {
+        if (datasetId == bytes32(0)) revert InvalidDatasetId();
+        if (merkleRoot == bytes32(0)) revert InvalidMerkleRoot();
+        if (bytes(datasetName).length == 0) revert EmptyDatasetName();
+        if (totalLeaves == 0) revert InvalidTotalLeaves();
+
+        DatasetRecord storage current = records[datasetId];
+        if (current.exists) {
+            if (current.uploader != msg.sender) {
+                revert UnauthorizedUploader(msg.sender, current.uploader);
+            }
+            version = current.version + 1;
+        } else {
+            version = 1;
+        }
+
+        DatasetRecord memory record = DatasetRecord({
+            merkleRoot: merkleRoot,
+            datasetName: datasetName,
+            totalLeaves: totalLeaves,
+            chunkSize: chunkSize,
+            uploader: msg.sender,
+            version: version,
+            anchoredAt: block.timestamp,
+            exists: true
+        });
+
+        records[datasetId] = record;
+        versionHistory[datasetId].push(record);
+
+        emit RootAnchored(datasetId, merkleRoot, datasetName, msg.sender, version);
+    }
+
+    /**
+     * @notice Lấy bản ghi hiện tại của datasetId.
+     */
+    function getRecord(bytes32 datasetId) external view returns (DatasetRecord memory) {
+        if (!records[datasetId].exists) revert DatasetNotFound(datasetId);
+        return records[datasetId];
+    }
+
+    /**
+     * @notice Lấy toàn bộ lịch sử các phiên bản đã neo của datasetId.
+     */
+    function getVersionHistory(bytes32 datasetId) external view returns (DatasetRecord[] memory) {
+        return versionHistory[datasetId];
+    }
+
+    /**
+     * @notice Lấy số lượng phiên bản của datasetId.
+     */
+    function getVersionCount(bytes32 datasetId) external view returns (uint256) {
+        return versionHistory[datasetId].length;
+    }
+
+    /**
+     * @notice Xác thực Merkle Proof trực tiếp dựa trên Merkle Root đang lưu on-chain của datasetId.
+     */
+    function verifyAgainstDataset(
+        bytes32 datasetId,
+        bytes32 leafHash,
+        ProofStep[] calldata proof
+    ) external view returns (bool) {
+        if (!records[datasetId].exists) revert DatasetNotFound(datasetId);
+        return verifyInclusionProof(leafHash, proof, records[datasetId].merkleRoot);
+    }
 }
