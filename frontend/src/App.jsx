@@ -12,7 +12,7 @@ import WalletConnectButton from "./components/WalletConnectButton";
 import BlockchainRegistryPage from "./pages/BlockchainRegistryPage";
 import BuildTreePage from "./pages/BuildTreePage";
 import IntegrityAuditPage from "./pages/IntegrityAuditPage";
-import ModulePlaceholderPage from "./pages/ModulePlaceholderPage";
+import TamperSimulatorLab from "./pages/TamperSimulatorLab";
 import { connectWallet, formatContractError } from "./services/blockchainService";
 import { checkBackendHealth } from "./services/merkleApi";
 
@@ -219,17 +219,7 @@ export default function App() {
           <IntegrityAuditPage treeData={treeData} />
         )}
 
-        {activeTab === "module4" && (
-          <ModulePlaceholderPage
-            moduleNumber={4}
-            title="Phòng Thí Nghiệm Mô Phỏng Tấn Công (Tamper Simulator) & Hiệu Năng"
-            owner="Phạm Kim Anh"
-            branchName="feat/tamper-simulator-lab"
-            description="Sửa trực tiếp khối văn bản mẫu để quan sát hiệu ứng tuyết lở dây chuyền và biểu đồ phân tích độ phức tạp O(log₂ N)."
-            treeData={treeData}
-            proofTrace={proofTrace}
-          />
-        )}
+        {activeTab === "module4" && <TamperSimulatorLab />}
       </main>
     </div>
   );
