@@ -213,7 +213,14 @@ export default function App() {
           />
         )}
 
-        {activeTab === "module2" && <BlockchainRegistryPage wallet={wallet} />}
+        {activeTab === "module2" && (
+          <BlockchainRegistryPage
+            wallet={wallet}
+            onConnect={handleConnect}
+            onDisconnect={() => setWallet(null)}
+            connecting={connecting}
+          />
+        )}
 
         {activeTab === "module3" && (
           <IntegrityAuditPage treeData={treeData} />

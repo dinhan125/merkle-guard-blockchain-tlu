@@ -2,7 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const hre = require("hardhat");
 
-async function main() {
+async function deployRegistry() {
   const Registry = await hre.ethers.getContractFactory("DataIntegrityRegistry");
   const registry = await Registry.deploy();
   await registry.waitForDeployment();
@@ -26,9 +26,14 @@ async function main() {
   );
 
   console.log("Đã xuất ABI và contract-address.json sang frontend/src/contracts/");
+  return registry;
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+module.exports = deployRegistry;
+
+if (require.main === module) {
+  deployRegistry().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
+}

@@ -333,9 +333,32 @@ Công việc được chia đều thành **4 Module chức năng đầu-cuối (
 ### 6.1. Yêu cầu môi trường
 - **Python:** `>= 3.10`
 - **Node.js:** `>= 18.x` (đi kèm `npm`)
-- **Trình duyệt Web:** Cài sẵn tiện ích ví **MetaMask** (cấu hình mạng Localhost RPC `http://127.0.0.1:8545`, Chain ID `31337`).
+- **Trình duyệt Web:** Cần **MetaMask** khi thử ký giao dịch trên mạng Hardhat local (RPC `http://127.0.0.1:8545`, Chain ID `31337`).
 
 ### 6.2. Khởi chạy 4 thành phần của hệ thống
+
+**Chạy nhanh trên Windows**
+
+Từ thư mục gốc của repo, chạy lệnh sau trong PowerShell.
+
+```powershell
+.\scripts\start-demo.ps1
+```
+
+Lần đầu chạy sẽ cài dependencies cần thiết. Script khởi động Hardhat, API và web, đồng thời chuẩn bị bản ghi mẫu `bang_diem_k65.csv`. Mở [MerkleGuard](http://127.0.0.1:5173/), chọn **Bảo chứng Blockchain** và bấm **Tra cứu**. Bước tra cứu dùng được khi chưa kết nối MetaMask. Các dịch vụ tiếp tục chạy nền và ghi log vào `.venv/demo-logs`.
+
+Để kiểm tra giao dịch neo mà không cần MetaMask, dùng tên tập dữ liệu mới và bấm **Neo thử bằng Hardhat**. Nút này chỉ xuất hiện khi chạy web ở chế độ phát triển trên localhost và dùng tài khoản thử nghiệm của Hardhat. Sau khi neo thành công, bấm **Tra cứu** để xem bản ghi.
+
+Để thử ký bằng ví, kết nối MetaMask với Hardhat (Chain ID `31337`, RPC `http://127.0.0.1:8545`, ký hiệu `ETH`). Sao chép **địa chỉ công khai** của tài khoản MetaMask và thay vào lệnh dưới đây. Script cấp ETH thử nghiệm trên Hardhat local nếu số dư dưới 0,01 ETH.
+
+```powershell
+.\scripts\start-demo.ps1 -WalletAddress 0xDIA_CHI_VI
+```
+
+Dùng tên mới như `bang_diem_k65_quang_anh.csv` rồi bấm **Ký & Neo Merkle Root**. Bản ghi mẫu thuộc tài khoản Hardhat đã tạo nó. Mỗi người chạy script trên máy của mình và dùng mạng Hardhat local của máy đó.
+
+**Khởi chạy thủ công**
+
 
 **1. Chạy mạng Blockchain cục bộ & Triển khai Smart Contract (`/contracts`):**
 ```powershell

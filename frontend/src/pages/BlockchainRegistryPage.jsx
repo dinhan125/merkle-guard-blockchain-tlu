@@ -10,10 +10,13 @@ import {
 } from "lucide-react";
 import {
   anchorRoot,
+  canUseLocalDemo,
   computeDatasetId,
   formatContractError,
   getContractAddress,
   getDatasetWithHistory,
+  HARDHAT_CHAIN_ID,
+  isWalletAuthorizationError,
   verifyProofOnChain,
 } from "../services/blockchainService";
 
@@ -22,9 +25,11 @@ function formatTimestamp(unixSec) {
   return new Date(unixSec * 1000).toLocaleString("vi-VN");
 }
 
-export default function BlockchainRegistryPage({ wallet }) {
+export default function BlockchainRegistryPage({ wallet, onConnect, onDisconnect, connecting }) {
+  const canAnchor = Boolean(wallet?.address) && wallet.chainId === HARDHAT_CHAIN_ID;
+  const showLocalDemo = canUseLocalDemo();
   // 1. State cho Anchor Root
-  const [datasetName, setDatasetName] = useState("bang_diem_k65.csv");
+  const [datasetName, setDatasetName] = useState(showLocalDemo ? "bang_diem_k65_test.csv" : "bang_diem_k65.csv");
   const [merkleRoot, setMerkleRoot] = useState(
     "0x7435da1b4e57d0e38073aeceea78e3e0cf19212ccb2a6c60a74ef81d66973456"
   );
@@ -56,6 +61,8 @@ export default function BlockchainRegistryPage({ wallet }) {
 
   async function handleAnchorSubmit(e) {
     e.preventDefault();
+    const useLocalTestAccount = e.nativeEvent.submitter?.value === "hardhat";
+    if (anchorLoading || (useLocalTestAccount ? !showLocalDemo : !canAnchor)) return;
     setAnchorError("");
     setAnchorResult(null);
     setAnchorLoading(true);
@@ -66,10 +73,13 @@ export default function BlockchainRegistryPage({ wallet }) {
         datasetName,
         totalLeaves: Number(totalLeaves),
         chunkSize: Number(chunkSize),
+        walletAddress: wallet?.address,
+        useLocalTestAccount,
       });
       setAnchorResult(res);
       setLookupQuery(datasetName);
     } catch (err) {
+      if (!useLocalTestAccount && isWalletAuthorizationError(err)) onDisconnect();
       setAnchorError(formatContractError(err));
     } finally {
       setAnchorLoading(false);
@@ -203,16 +213,31 @@ export default function BlockchainRegistryPage({ wallet }) {
             </div>
 
             <button
-              type="submit"
-              disabled={anchorLoading || !wallet?.address}
+              type={canAnchor ? "submit" : "button"}
+              onClick={canAnchor ? undefined : onConnect}
+              disabled={anchorLoading || connecting}
               className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {anchorLoading
                 ? "Đang gửi giao dịch..."
-                : wallet?.address
+                : connecting
+                ? "Đang kết nối MetaMask..."
+                : canAnchor
                 ? "Ký & Neo Merkle Root"
+                : wallet?.address
+                ? "Chuyển sang mạng Hardhat (31337)"
                 : "Kết nối MetaMask để neo Root"}
             </button>
+            {showLocalDemo && (
+              <button
+                type="submit"
+                value="hardhat"
+                disabled={anchorLoading || connecting}
+                className="w-full rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Neo thử bằng Hardhat
+              </button>
+            )}
           </form>
 
           {anchorError && (
